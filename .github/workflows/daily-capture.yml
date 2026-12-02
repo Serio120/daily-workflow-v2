@@ -24,8 +24,8 @@ on:
     types: [opened, labeled]
 
   schedule:
-    # Every day at 08:00 UTC, including weekends and public holidays.
-    - cron: '0 8 * * *'
+    # Every day at 08:17 UTC, including weekends and public holidays.
+    - cron: '17 8 * * *'
 
 permissions:
   contents: write
@@ -121,8 +121,6 @@ jobs:
                   f"- **Hoy:** {today}\n"
                   f"- **Bloqueadores:** {blockers}\n"
               )
-
-
           PY
 
       - name: Configure git
