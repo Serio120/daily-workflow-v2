@@ -1,0 +1,109 @@
+name: Daily Workflow Monitor
+
+on:
+  schedule:
+    # Daily at 09:37 UTC, away from the top of the hour.
+    - cron: '37 9 * * *'
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: write
+  issues: write
+
+jobs:
+  monitor-daily-capture:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Review daily-capture and record result
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const date = new Date().toISOString().slice(0, 10);
+            const owner = context.repo.owner;
+            const repo = context.repo.repo;
+
+            const response = await github.rest.actions.listWorkflowRuns({
+              owner,
+              repo,
+              workflow_id: 'daily-capture.yml',
+              event: 'schedule',
+              per_page: 50
+            });
+
+            const runsToday = response.data.workflow_runs
+              .filter(run => run.created_at && run.created_at.slice(0, 10) === date)
+              .sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+
+            const run = runsToday.length ? runsToday[0] : null;
+            let status;
+            let detail;
+
+            if (!run) {
+              status = 'NO EJECUTADO';
+              detail = 'No se encontró una ejecución programada de daily-capture.yml para hoy (UTC).';
+            } else if (run.status !== 'completed') {
+              status = 'PENDIENTE';
+              detail = 'La ejecución #' + run.run_number + ' sigue en estado: ' + run.status + '.';
+            } else if (run.conclusion === 'success') {
+              status = 'CORRECTO';
+              detail = 'La ejecución #' + run.run_number + ' terminó correctamente.';
+            } else {
+              status = 'FALLIDO';
+              detail = 'La ejecución #' + run.run_number + ' terminó con conclusión: ' + (run.conclusion || 'desconocida') + '.';
+            }
+
+            const runUrl = run && run.html_url ? run.html_url : 'No disponible';
+            const logPath = 'WORKFLOW_MONITOR_LOG.md';
+            const heading = fs.existsSync(logPath)
+              ? ''
+              : '# Registro diario de supervisión de workflows\n\nEste archivo registra la revisión diaria de daily-capture.yml.\n';
+
+            fs.appendFileSync(
+              logPath,
+              heading
+                + '\n\n## ' + date + ' (UTC)\n\n'
+                + '- **Resultado:** ' + status + '\n'
+                + '- **Detalle:** ' + detail + '\n'
+                + '- **Ejecución:** ' + runUrl + '\n',
+              'utf8'
+            );
+
+            if (status !== 'CORRECTO') {
+              const title = 'Alerta daily-capture: ' + date + ' - ' + status;
+              const existing = await github.rest.issues.listForRepo({
+                owner,
+                repo,
+                state: 'all',
+                per_page: 100
+              });
+
+              if (!existing.data.some(issue => !issue.pull_request && issue.title === title)) {
+                await github.rest.issues.create({
+                  owner,
+                  repo,
+                  title,
+                  body: 'La supervisión diaria detectó una incidencia en daily-capture.yml.\n\n'
+                    + '- **Fecha (UTC):** ' + date + '\n'
+                    + '- **Estado:** ' + status + '\n'
+                    + '- **Detalle:** ' + detail + '\n'
+                    + '- **Ejecución:** ' + runUrl + '\n\n'
+                    + 'Consulta también WORKFLOW_MONITOR_LOG.md.',
+                  labels: ['daily', 'seguimiento']
+                });
+              }
+            }
+
+      - name: Commit monitoring log
+        run: |
+          git config --local user.name "$GITHUB_ACTOR"
+          git config --local user.email "$GITHUB_ACTOR@users.noreply.github.com"
+          git add WORKFLOW_MONITOR_LOG.md
+          git commit -m "Monitor: revisión diaria" || echo "No hay cambios que confirmar"
+          git push
