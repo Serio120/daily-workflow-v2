@@ -24,7 +24,7 @@ Al ejecutar **Run workflow**, se te pedirán estos campos:
 4. Añade la etiqueta **daily**
 
 ### Opción 3: Automático
-El workflow principal se programa diariamente a las 08:17 UTC. Un Worker de Cloudflare puede actuar como respaldo a las 10:17 UTC: solo solicita otra ejecución si todavía no existe el archivo diario. Consulta [cloudflare-worker/README.md](./cloudflare-worker/README.md) para configurarlo.
+El workflow principal se programa diariamente a las 08:17 UTC. Un Worker de Cloudflare actúa como respaldo a las 10:17 UTC: solo solicita otra ejecución si todavía no existe el archivo diario. Consulta [cloudflare-worker/README.md](./cloudflare-worker/README.md) para desplegarlo y [DAILY_WORKFLOW_BACKUP.md](./DAILY_WORKFLOW_BACKUP.md) para el flujo, el estado y las comprobaciones.
 
 ## 📁 Estructura
 - **.github/workflows/daily-capture.yml**: define el workflow de GitHub Actions que captura los daily y genera los archivos.
