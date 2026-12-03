@@ -1,0 +1,12 @@
+name = "daily-workflow-fallback"
+main = "src/index.js"
+compatibility_date = "2026-12-03"
+
+[triggers]
+crons = ["17 10 * * *"]
+
+[vars]
+GITHUB_OWNER = "Serio120"
+GITHUB_REPO = "daily-workflow-v2"
+GITHUB_WORKFLOW_ID = "daily-capture.yml"
+GITHUB_REF = "main"

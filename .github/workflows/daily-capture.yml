@@ -19,6 +19,11 @@ on:
         description: 'Bloqueadores (opcional)'
         required: false
         type: string
+      external_trigger:
+        description: 'Ejecución de respaldo externa'
+        required: false
+        default: 'false'
+        type: string
 
   issues:
     types: [opened, labeled]
@@ -78,6 +83,7 @@ jobs:
           YESTERDAY: ${{ github.event.inputs.yesterday || steps.issue-input.outputs.yesterday || 'Sin datos' }}
           TODAY: ${{ github.event.inputs.today || steps.issue-input.outputs.today || 'Planificación diaria' }}
           BLOCKERS: ${{ github.event.inputs.blockers || steps.issue-input.outputs.blockers || 'Ninguno' }}
+          EXTERNAL_TRIGGER: ${{ github.event.inputs.external_trigger || 'false' }}
           DAILY_DATE: ${{ steps.date.outputs.date }}
           DAILY_DAY: ${{ steps.date.outputs.day }}
           DAILY_WEEK: ${{ steps.date.outputs.week }}
@@ -88,7 +94,11 @@ jobs:
           from pathlib import Path
 
           event = os.environ["EVENT_NAME"]
-          source = {"workflow_dispatch": "manual", "issues": "issue"}.get(event, "schedule")
+          external_trigger = os.environ["EXTERNAL_TRIGGER"].lower() == "true"
+          if external_trigger:
+              source = "external"
+          else:
+              source = {"workflow_dispatch": "manual", "issues": "issue"}.get(event, "schedule")
           member = os.environ["TEAM_MEMBER"]
           yesterday = os.environ["YESTERDAY"]
           today = os.environ["TODAY"]
@@ -99,6 +109,12 @@ jobs:
 
           daily_path = Path(".daily") / f"{date}.md"
           daily_path.parent.mkdir(parents=True, exist_ok=True)
+          if daily_path.exists():
+              print(f"Daily already exists for {date}; skipping duplicate.")
+              with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+                  output.write("created=false\n")
+              raise SystemExit(0)
+
           # JSON quoting safely escapes backslashes, quotes, and control characters.
           quoted_member = json.dumps(member, ensure_ascii=False)
           assert json.loads(quoted_member) == member
@@ -121,6 +137,9 @@ jobs:
                   f"- **Hoy:** {today}\n"
                   f"- **Bloqueadores:** {blockers}\n"
               )
+
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+              output.write("created=true\n")
           PY
 
       - name: Configure git
@@ -135,7 +154,7 @@ jobs:
           git push
 
       - name: Create follow-up issue
-        if: github.event_name == 'workflow_dispatch'
+        if: github.event_name == 'workflow_dispatch' && github.event.inputs.external_trigger != 'true' && steps.generate.outputs.created == 'true'
         uses: actions/github-script@v7
         with:
           script: |
