@@ -8,3 +8,10 @@ Este archivo registra la revisión diaria de daily-capture.yml.
 - **Resultado:** CORRECTO
 - **Detalle:** La ejecución #177 terminó correctamente.
 - **Ejecución:** https://github.com/Serio120/daily-workflow-v2/actions/runs/46816817885
+
+
+## 2026-12-03 (UTC)
+
+- **Resultado:** NO EJECUTADO
+- **Detalle:** No se encontró una ejecución programada de daily-capture.yml para hoy (UTC).
+- **Ejecución:** No disponible
