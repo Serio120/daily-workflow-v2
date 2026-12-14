@@ -106,3 +106,10 @@ Este archivo registra la revisión diaria de daily-capture.yml.
 - **Resultado:** CORRECTO
 - **Detalle:** El registro diario de hoy existe en .daily/2026-12-13.md.
 - **Ejecución:** https://github.com/Serio120/daily-workflow-v2/actions/runs/49044282327
+
+
+## 2026-12-14 (UTC)
+
+- **Resultado:** NO EJECUTADO
+- **Detalle:** No se encontró el registro diario de hoy en .daily/2026-12-14.md.
+- **Ejecución:** No disponible
